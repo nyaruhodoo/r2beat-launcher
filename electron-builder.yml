@@ -3,6 +3,9 @@ productName: R2Beat-Launcher # 建议统一使用这个名称
 directories:
   buildResources: build
 
+# 打包后校验 app.asar 里 OCR 依赖（utif2/pako）是否齐全，缺失直接中止构建
+afterPack: build/after-pack.cjs
+
 files:
   - '!**/.vscode/*'
   - '!src/*'
