@@ -34,4 +34,20 @@ export class RendererUtils {
       toastError('复制失败，请检查剪贴板权限')
     }
   }
+
+  /**
+   * 把非首屏必需的副作用（网络请求、磁盘扫描等）推迟到首帧渲染之后执行，
+   * 避免和首屏抢主线程。`timeout` 保证即使一直没有空闲也会在超时后执行。
+   */
+  static runWhenIdle(task: () => void, timeout = 1500) {
+    const idleCallback = (window as Window & { requestIdleCallback?: typeof requestIdleCallback })
+      .requestIdleCallback
+
+    if (typeof idleCallback === 'function') {
+      idleCallback(task, { timeout })
+      return
+    }
+
+    setTimeout(task, 0)
+  }
 }

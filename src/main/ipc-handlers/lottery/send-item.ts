@@ -1,4 +1,4 @@
-import { http } from '../../http'
+import { getHttp } from '../../http'
 
 const API_URL = 'https://external-api.xiyouxi.com/api/gift/sendItem'
 
@@ -23,6 +23,7 @@ export async function sendGiftItemRequest(params: {
   })
 
   try {
+    const http = await getHttp()
     const { data } = await http.post<SendGiftItemApiResponse>(API_URL, body.toString(), {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',

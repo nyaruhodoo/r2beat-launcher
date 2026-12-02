@@ -40,6 +40,7 @@ import Checkbox from './Checkbox.vue'
 import ServerStatusDialog from './ServerStatusDialog.vue'
 import { checkServerStatusTime, checkUnknownServerStatusTime } from '@src/config'
 import { ipcEmitter } from '@renderer/ipc'
+import { RendererUtils } from '@renderer/renderer-utils'
 
 interface Props {
   userInfo?: UserInfo
@@ -138,16 +139,19 @@ const checkServerStatus = async () => {
 
 // 组件初始化时检测服务端状态（带缓存）
 onMounted(() => {
-  const now = Date.now()
-  const lastCheck = lastCheckTimestamp.value
+  // 服务器状态检测要走 DNS + TCP，不影响首屏渲染，放到首帧之后再做
+  RendererUtils.runWhenIdle(() => {
+    const now = Date.now()
+    const lastCheck = lastCheckTimestamp.value
 
-  // 如果距离上次检测超过一分钟，则重新检测(仅启动时)
-  if (!lastCheck || now - lastCheck >= checkUnknownServerStatusTime) {
-    checkServerStatus()
-  } else {
-    // 在一分钟内，跳过检测
-    console.log('[LaunchButton] 距离上次检测不足一分钟，跳过检测')
-  }
+    // 如果距离上次检测超过一分钟，则重新检测(仅启动时)
+    if (!lastCheck || now - lastCheck >= checkUnknownServerStatusTime) {
+      checkServerStatus()
+    } else {
+      // 在一分钟内，跳过检测
+      console.log('[LaunchButton] 距离上次检测不足一分钟，跳过检测')
+    }
+  })
 })
 
 // Toast 提示

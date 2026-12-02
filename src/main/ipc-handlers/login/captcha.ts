@@ -1,5 +1,5 @@
 import type { CaptchaInfo } from '@src/types'
-import { http } from '../../http'
+import { getHttp } from '../../http'
 import { recognizeCaptcha } from './captcha-ocr'
 
 const CAPTCHA_URL = 'https://www.xiyouxi.com/api/captcha'
@@ -16,6 +16,7 @@ interface XiyouxiCaptchaJson {
  * 接口形如 `{"status":"success","code":0,"data":{"captcha_key":"...","expired_at":120,"captcha_image":"data:image/jpeg;base64,..."}}`
  */
 export const fetchCaptcha = async (): Promise<CaptchaInfo> => {
+  const http = await getHttp()
   const { data: result } = await http.get<XiyouxiCaptchaJson>(`${CAPTCHA_URL}?d=${Date.now()}`)
 
   const captcha = result?.data

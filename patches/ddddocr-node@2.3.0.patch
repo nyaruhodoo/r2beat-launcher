@@ -1,0 +1,174 @@
+diff --git a/dist/commonjs/Ocr.js b/dist/commonjs/Ocr.js
+index c3939c4..4a932d5 100644
+--- a/dist/commonjs/Ocr.js
++++ b/dist/commonjs/Ocr.js
+@@ -132,11 +132,27 @@ class OCR extends DdddOcr_js_1.DdddOcr {
+         return { floatData, targetHeight, targetWidth };
+     }
+     async postProcess(cpuData, dims, charset) {
+-        const tensor = index_js_1.tf.tensor(cpuData);
+-        const reshapedTensor = index_js_1.tf.reshape(tensor, dims);
+-        const argmaxResult = index_js_1.tf.argMax(reshapedTensor, 2);
+-        const argmaxData = await argmaxResult.data();
+-        const result = this.parseToChar(Array.from(argmaxData), charset);
++        // r2beat-launcher patch: 用纯 JS 沿最后一维取 argmax，替代 tf.tensor/reshape/argMax，
++        // 这样 OCR 路径不再需要 @tensorflow/tfjs（打包体积可省约 260MB）。
++        // 模型输出形如 [timeSteps, batch, classes]，batch 恒为 1，按最后一维分段即可。
++        const classes = dims[dims.length - 1];
++        const steps = Math.floor(cpuData.length / classes);
++        const argmaxData = new Array(steps);
++        for (let t = 0; t < steps; t++) {
++            const base = t * classes;
++            let best = 0;
++            let bestValue = cpuData[base];
++            for (let c = 1; c < classes; c++) {
++                const value = cpuData[base + c];
++                // 与 tf.argMax 一致：相等时取更小的下标
++                if (value > bestValue) {
++                    bestValue = value;
++                    best = c;
++                }
++            }
++            argmaxData[t] = best;
++        }
++        const result = this.parseToChar(argmaxData, charset);
+         return result;
+     }
+     _loadOcrOrtSession() {
+diff --git a/dist/commonjs/tf/index.js b/dist/commonjs/tf/index.js
+index 6c15880..a7b05c4 100644
+--- a/dist/commonjs/tf/index.js
++++ b/dist/commonjs/tf/index.js
+@@ -1,38 +1,27 @@
+ "use strict";
+-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+-    if (k2 === undefined) k2 = k;
+-    var desc = Object.getOwnPropertyDescriptor(m, k);
+-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+-      desc = { enumerable: true, get: function() { return m[k]; } };
+-    }
+-    Object.defineProperty(o, k2, desc);
+-}) : (function(o, m, k, k2) {
+-    if (k2 === undefined) k2 = k;
+-    o[k2] = m[k];
+-}));
+-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+-    Object.defineProperty(o, "default", { enumerable: true, value: v });
+-}) : function(o, v) {
+-    o["default"] = v;
+-});
+-var __importStar = (this && this.__importStar) || (function () {
+-    var ownKeys = function(o) {
+-        ownKeys = Object.getOwnPropertyNames || function (o) {
+-            var ar = [];
+-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+-            return ar;
+-        };
+-        return ownKeys(o);
+-    };
+-    return function (mod) {
+-        if (mod && mod.__esModule) return mod;
+-        var result = {};
+-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+-        __setModuleDefault(result, mod);
+-        return result;
+-    };
+-})();
++/**
++ * r2beat-launcher patch: 懒加载 @tensorflow/tfjs。
++ *
++ * 本启动器只使用 onnxruntime 推理路径（classification），tf 仅被 ddddocr 的
++ * 检测/滑块等未使用能力引用。改成惰性代理后，只要不触碰这些 API 就不会加载
++ * tfjs，打包时即可把 @tensorflow/** 整包排除，省下约 260MB。
++ */
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.tf = void 0;
+-exports.tf = __importStar(require("@tensorflow/tfjs"));
++let realTf;
++const resolveTf = () => {
++    if (!realTf) realTf = require("@tensorflow/tfjs");
++    return realTf;
++};
++const tf = new Proxy({}, {
++    get(_target, prop) {
++        const target = resolveTf();
++        const value = target[prop];
++        return typeof value === 'function' ? value.bind(target) : value;
++    },
++    has(_target, prop) {
++        return prop in resolveTf();
++    }
++});
++exports.tf = tf;
+ //# sourceMappingURL=index.js.map
+diff --git a/dist/esm/Ocr.js b/dist/esm/Ocr.js
+index 1b7a285..3559b8e 100644
+--- a/dist/esm/Ocr.js
++++ b/dist/esm/Ocr.js
+@@ -129,11 +129,27 @@ class OCR extends DdddOcr {
+         return { floatData, targetHeight, targetWidth };
+     }
+     async postProcess(cpuData, dims, charset) {
+-        const tensor = tf.tensor(cpuData);
+-        const reshapedTensor = tf.reshape(tensor, dims);
+-        const argmaxResult = tf.argMax(reshapedTensor, 2);
+-        const argmaxData = await argmaxResult.data();
+-        const result = this.parseToChar(Array.from(argmaxData), charset);
++        // r2beat-launcher patch: 用纯 JS 沿最后一维取 argmax，替代 tf.tensor/reshape/argMax，
++        // 这样 OCR 路径不再需要 @tensorflow/tfjs（打包体积可省约 260MB）。
++        // 模型输出形如 [timeSteps, batch, classes]，batch 恒为 1，按最后一维分段即可。
++        const classes = dims[dims.length - 1];
++        const steps = Math.floor(cpuData.length / classes);
++        const argmaxData = new Array(steps);
++        for (let t = 0; t < steps; t++) {
++            const base = t * classes;
++            let best = 0;
++            let bestValue = cpuData[base];
++            for (let c = 1; c < classes; c++) {
++                const value = cpuData[base + c];
++                // 与 tf.argMax 一致：相等时取更小的下标
++                if (value > bestValue) {
++                    bestValue = value;
++                    best = c;
++                }
++            }
++            argmaxData[t] = best;
++        }
++        const result = this.parseToChar(argmaxData, charset);
+         return result;
+     }
+     _loadOcrOrtSession() {
+diff --git a/dist/esm/tf/index.js b/dist/esm/tf/index.js
+index 8e24631..1791ddd 100644
+--- a/dist/esm/tf/index.js
++++ b/dist/esm/tf/index.js
+@@ -1,2 +1,26 @@
+-export * as tf from '@tensorflow/tfjs';
+-//# sourceMappingURL=index.js.map
+\ No newline at end of file
++/**
++ * r2beat-launcher patch: 懒加载 @tensorflow/tfjs。
++ *
++ * 本启动器只使用 onnxruntime 推理路径（classification），tf 仅被 ddddocr 的
++ * 检测/滑块等未使用能力引用。改成惰性代理后，只要不触碰这些 API 就不会加载
++ * tfjs，打包时即可把 @tensorflow/** 整包排除，省下约 260MB。
++ */
++import { createRequire } from 'node:module';
++const nodeRequire = createRequire(import.meta.url);
++let realTf;
++const resolveTf = () => {
++    if (!realTf) realTf = nodeRequire('@tensorflow/tfjs');
++    return realTf;
++};
++const tf = new Proxy({}, {
++    get(_target, prop) {
++        const target = resolveTf();
++        const value = target[prop];
++        return typeof value === 'function' ? value.bind(target) : value;
++    },
++    has(_target, prop) {
++        return prop in resolveTf();
++    }
++});
++export { tf };
++//# sourceMappingURL=index.js.map

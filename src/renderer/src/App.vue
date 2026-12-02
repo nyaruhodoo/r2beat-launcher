@@ -393,8 +393,11 @@ const checkAppUpdate = async () => {
 }
 
 onMounted(() => {
-  searchGamePath()
-  checkAppUpdate()
+  // 路径搜索与更新检查都不影响首屏展示，等首帧渲染完之后再执行
+  RendererUtils.runWhenIdle(() => {
+    searchGamePath()
+    checkAppUpdate()
+  })
 })
 </script>
 

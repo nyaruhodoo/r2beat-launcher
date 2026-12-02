@@ -10,6 +10,24 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # 依赖包自带的 sourcemap / 类型声明 / 文档对运行没有任何意义，
+  # 但光 sourcemap 就占了 asar 里 240MB（@tensorflow/tfjs 一个包 118MB）
+  - '!**/*.map'
+  - '!**/*.d.{ts,mts,cts}'
+  - '!**/*.{md,markdown}'
+  - '!**/{test,tests,__tests__,spec,__snapshots__,example,examples,docs,doc}/**'
+  # OCR 只走 onnxruntime-node 推理路径，tfjs 后处理已在 patches/ 里改成纯 JS 实现，
+  # 运行时不会再 require('@tensorflow/tfjs')，整包可以排除（约 260MB）
+  - '!node_modules/@tensorflow/**'
+  # 同理：onnxruntime-web 只被 ddddocr 的 browser 分支引用，Node 下用不到（约 144MB）
+  - '!node_modules/onnxruntime-web/**'
+  # 只出 Windows 包，裁掉其它平台的原生二进制（darwin 45MB + linux 32MB）
+  - '!node_modules/onnxruntime-node/bin/napi-v3/{darwin,linux}/**'
+
+# 只保留中英文语言包，默认会打包 electron 全部 55 个 locale（约 45MB）
+electronLanguages:
+  - zh-CN
+  - en-US
 
 asarUnpack:
   - resources/**

@@ -66,6 +66,7 @@ import type { GameSettings, PatchProgressPayload, PatchUpdateInfo } from '@src/t
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import useInterval from 'vue-hooks-plus/lib/useInterval'
 import { ipcEmitter, ipcListener } from '@renderer/ipc'
+import { RendererUtils } from '@renderer/renderer-utils'
 
 interface Props {
   gameSettings: GameSettings
@@ -338,7 +339,8 @@ onMounted(() => {
 
   // 初始化版本数据
   loadLocalVersion()
-  loadRemoteVersion()
+  // 远程版本号走网络，放到首帧之后再拉
+  RendererUtils.runWhenIdle(() => loadRemoteVersion())
 })
 
 // 监听游戏路径变化，重新加载本地版本

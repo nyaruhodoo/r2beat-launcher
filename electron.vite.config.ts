@@ -33,7 +33,8 @@ export default defineConfig({
     },
     plugins: [
       vue(),
-      vueDevTools(),
+      // vue-devtools 只在调试布局时用得上，且会明显拖慢 dev 冷启动，默认关闭，需要时设 VUE_DEVTOOLS=1
+      ...(process.env.VUE_DEVTOOLS === '1' ? [vueDevTools()] : []),
       AutoImport({
         resolvers: [ElementPlusResolver()],
       }),

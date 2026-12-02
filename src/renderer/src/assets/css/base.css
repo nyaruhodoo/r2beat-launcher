@@ -1,9 +1,8 @@
-@font-face {
-  font-family: 'MyEmoji';
-  src: url('../font/NotoColorEmoji-Regular.woff2') format('woff2');
-  font-weight: normal;
-  font-style: normal;
-}
+/*
+ * emoji 统一交给系统彩色字体渲染（Windows 的 Segoe UI Emoji / macOS 的 Apple Color Emoji / Linux 的 Noto Color Emoji）。
+ * 之前内置的 NotoColorEmoji 有 5.7MB，首屏只要出现一个 emoji 就要加载并解析整份字体表，
+ * 对启动速度影响明显，故移除以系统字体兜底。
+ */
 
 *,
 *::before,
@@ -24,7 +23,7 @@ body {
   overflow: hidden;
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif,
-    'MyEmoji';
+    'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji';
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;

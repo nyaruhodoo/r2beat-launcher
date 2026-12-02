@@ -1,6 +1,6 @@
 import { logInfo, logSuccess } from '../../log'
 import type { GiftItem, WebUserInfo } from '@src/types'
-import { http } from '../../http'
+import { getHttp } from '../../http'
 import { MainUtils } from '../../main-utils'
 
 interface GiftListApiResponse {
@@ -15,6 +15,7 @@ interface GiftListApiResponse {
 async function requestGiftList(token: string, params: Record<string, unknown>) {
   const API_URL = 'http://external-api.xiyouxi.com/api/gift/getGiftList'
 
+  const http = await getHttp()
   const { data } = await http.post<
     GiftListApiResponse & {
       code: number

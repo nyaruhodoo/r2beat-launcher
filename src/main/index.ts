@@ -115,9 +115,22 @@ function createWindow() {
     icon,
   })
 
-  // 当窗口准备好时再显示，避免白屏闪烁
-  window.on('ready-to-show', () => {
+  // 首帧就绪后立刻显示：index.html 内联了启动骨架，首帧很快就能绘制出来
+  const showWindow = () => {
+    if (window.isDestroyed() || window.isVisible()) return
     window.show()
+  }
+
+  window.once('ready-to-show', () => {
+    showWindow()
+
+    // 托盘不参与首屏渲染，放到窗口可见之后再建，避免占用启动关键路径
+    setImmediate(() => createTray(window))
+  })
+
+  // 兜底：个别机器上透明窗口的 ready-to-show 会迟到，加载完成 500ms 后仍未显示就强制显示
+  window.webContents.once('did-finish-load', () => {
+    setTimeout(showWindow, 500)
   })
 
   // 拦截所有的 <a> 标签跳转，强制使用系统默认浏览器打开
@@ -211,12 +224,12 @@ if (!gotTheLock) {
       }
     })
 
-    // 初始化窗口和托盘
-    mainWindow = createWindow()
-    createTray(mainWindow)
-
-    // 初始化 IPC 业务逻辑
+    // 先注册 IPC 处理器：各 handler 已改为按需加载重模块，注册本身开销很低，
+    // 提前注册可以消除「渲染进程先发起 invoke、处理器还没到位」的竞态
     ipcHandlers()
+
+    // 初始化窗口（托盘在窗口显示后创建）
+    mainWindow = createWindow()
   })
 }
 

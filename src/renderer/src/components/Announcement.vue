@@ -41,6 +41,7 @@ import type { AnnouncementData } from '@src/types'
 import { ref } from 'vue'
 import { useInterval, useLocalStorageState } from 'vue-hooks-plus'
 import { ipcArg, ipcEmitter } from '@renderer/ipc'
+import { RendererUtils } from '@renderer/renderer-utils'
 
 interface AnnouncementsCache {
   data: AnnouncementData[]
@@ -138,7 +139,8 @@ const handleAnnouncementClick = (item: AnnouncementData) => {
   ipcEmitter.send('open-announcement-detail', ipcArg(item))
 }
 
-fetchAnnouncements()
+// 公告拉取不影响首屏，等首帧渲染完之后再发起
+RendererUtils.runWhenIdle(() => fetchAnnouncements())
 
 useInterval(() => {
   fetchAnnouncements()

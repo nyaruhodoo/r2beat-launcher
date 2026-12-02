@@ -2,12 +2,11 @@ import { createReadStream, createWriteStream } from 'fs'
 import { readFile, writeFile, mkdir, unlink, stat, copyFile, rm } from 'fs/promises'
 import { join, relative } from 'path'
 import { parse, stringify } from 'ini'
-import lzma from 'lzma-native'
 import { Parser } from 'tsv'
 import type { IpcListener, IpcEmitter } from '@electron-toolkit/typed-ipc/main'
 import type { IpcMainEvents, IpcRendererEvents } from '../../../ipc/contracts'
 import type { PatchInfo } from '@src/types'
-import { http } from '../../http'
+import { getHttp } from '../../http'
 import { MainUtils } from '../../main-utils'
 
 const tsxParser = new Parser('\t', { header: false })
@@ -22,6 +21,7 @@ export function registerGamePatchHandlers(
   ipc.handle('get-remote-version', async () => {
     const url = 'https://r2beat-cdn.xiyouxi.com/live/vpatch/patchVersionInfo.txt'
     try {
+      const http = await getHttp()
       const { data: text } = await http.get<string>(url, { responseType: 'text' })
       const parsePatchVersionInfo = parse(text) as {
         useropen?: Record<string, boolean>
@@ -320,6 +320,9 @@ export function registerGamePatchHandlers(
           } catch {
             totalDecompressBytes = 0
           }
+
+          // lzma-native 是原生模块，加载 .node 会占用启动时间，推迟到真正解压时再引入
+          const { default: lzma } = await import('lzma-native')
 
           await new Promise<void>((resolve, reject) => {
             const decoder = lzma.createDecompressor()

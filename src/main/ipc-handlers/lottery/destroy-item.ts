@@ -1,4 +1,4 @@
-import { http } from '../../http'
+import { getHttp } from '../../http'
 
 const API_URL = 'https://external-api.xiyouxi.com/api/gift/destroyItem'
 
@@ -20,6 +20,7 @@ export async function destroyGiftItemRequest(params: {
   })
 
   try {
+    const http = await getHttp()
     const { data } = await http.post<DestroyGiftItemApiResponse>(API_URL, body.toString(), {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',

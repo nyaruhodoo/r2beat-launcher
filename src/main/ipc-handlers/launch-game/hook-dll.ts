@@ -1,4 +1,3 @@
-import frida from 'frida'
 import { createLoginPacket } from '../login/tcp-login'
 
 const createFridaScriptTemplate = (username: string, password: string) => {
@@ -89,6 +88,9 @@ export async function hookDll({
   password: string
 }) {
   try {
+    // frida 是体积较大的原生模块，只在真正注入时才加载，避免拖慢启动
+    const { default: frida } = await import('frida')
+
     const session = await frida.attach(pid)
     session.detached.connect(() => {
       console.log('✅ Frida 已从目标进程卸载')

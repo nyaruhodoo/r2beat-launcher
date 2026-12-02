@@ -1,5 +1,5 @@
 import type { CaptchaPayload, UserInfo, WebUserInfo } from '@src/types'
-import { http } from '../../http'
+import { getHttp } from '../../http'
 
 interface XiyouxiWebLoginSuccessData {
   access_token: string
@@ -48,6 +48,7 @@ export const webLogin = async (
   formData.append('captcha_code', captcha.captcha_code)
   formData.append('captcha_key', captcha.captcha_key)
 
+  const http = await getHttp()
   const { data: result } = await http.post<XiyouxiWebLoginJson>(
     `https://www.xiyouxi.com/api/login?${Date.now()}`,
     formData,

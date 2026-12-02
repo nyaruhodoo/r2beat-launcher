@@ -1,5 +1,5 @@
 import type { WebUserInfo } from '@src/types'
-import { http } from '../../http'
+import { getHttp } from '../../http'
 import { logInfo } from '../../log'
 import { MainUtils } from '../../main-utils'
 
@@ -24,6 +24,7 @@ async function verifySingleUser(user: WebUserInfo): Promise<void> {
   }
 
   const token = user.token
+  const http = await getHttp()
   const { data } = await http.post<GetUserCoinResponse>(
     GET_USER_COIN_URL,
     {},

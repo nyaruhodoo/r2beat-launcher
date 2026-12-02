@@ -1,7 +1,7 @@
 import type { IpcListener } from '@electron-toolkit/typed-ipc/main'
 import type { IpcMainEvents } from '../../../ipc/contracts'
 import type { AnnouncementData, R2BeatNoticeData } from '@src/types'
-import { http } from '../../http'
+import { getHttp } from '../../http'
 
 /** 官方公告列表与详情 */
 export function registerAnnouncementHandlers(ipc: IpcListener<IpcMainEvents>): void {
@@ -10,6 +10,7 @@ export function registerAnnouncementHandlers(ipc: IpcListener<IpcMainEvents>): v
     const fetchUrl = `https://external-api.xiyouxi.com/api/vfunlounge/posts/r2beat/all/${idx}`
 
     try {
+      const http = await getHttp()
       const { data } = await http.get<R2BeatNoticeData>(fetchUrl)
 
       if (data.result !== 1) {
@@ -33,6 +34,7 @@ export function registerAnnouncementHandlers(ipc: IpcListener<IpcMainEvents>): v
       const responses = await Promise.all(
         urls.map(async (url, index) => {
           try {
+            const http = await getHttp()
             const { data: result } = await http.get<{
               data: AnnouncementData[]
               result: number

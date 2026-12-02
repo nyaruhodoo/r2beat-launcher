@@ -6,7 +6,7 @@ import { get as httpGet } from 'http'
 import { get as httpsGet } from 'https'
 import { URL } from 'url'
 import { access, readdir, rm, stat, unlink } from 'fs/promises'
-import { http } from './http'
+import { getHttp } from './http'
 import { spawnPromise } from './spawn'
 
 /** `runConcurrent` 在 `abortOnError: false` 时每一项的归纳结果 */
@@ -237,6 +237,7 @@ export class MainUtils {
     const apiUrl = `https://api.github.com/repos/${repoOwner}/${repoName}/releases/latest`
 
     try {
+      const http = await getHttp()
       const { data } = await http.get<GitHubLatestRelease>(apiUrl, {
         headers: {
           'User-Agent': 'r2beat-launcher',
