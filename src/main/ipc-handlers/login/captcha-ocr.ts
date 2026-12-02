@@ -53,9 +53,7 @@ export const recognizeCaptcha = async (imageDataUrl: string): Promise<string> =>
   try {
     const ocr = await getOcr()
     // Jimp 支持传 Buffer，但库的类型声明只写了 string
-    const text = await ocr.classification(
-      Buffer.from(base64, 'base64') as unknown as string,
-    )
+    const text = await ocr.classification(Buffer.from(base64, 'base64') as unknown as string)
     // 字符集保留大写是为了让模型完整解码；服务端校验不区分大小写，统一转小写规避大小写误判
     const code = text.trim().toLowerCase()
 
