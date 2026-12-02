@@ -2,8 +2,8 @@ import type { IpcListener } from '@electron-toolkit/typed-ipc/main'
 import type { IpcMainEvents } from '../../../ipc/contracts'
 import { sendTcpLoginRequest } from './tcp-login'
 import { webLogin } from './web-login'
+import { fetchCaptchaWithCode } from './captcha'
 import { checkWebLoginForUsers } from './check-web-login'
-import { refreshWebUsersConcurrent } from './refresh-web-users'
 import { logError, logInfo, logSuccess } from '../../log'
 import dns from 'dns/promises'
 
@@ -72,12 +72,44 @@ export function registerLoginHandlers(ipc: IpcListener<IpcMainEvents>): void {
     }
   })
 
-  ipc.handle('web-login', async (_, userInfoParams) => {
-    const userInfo = await webLogin(userInfoParams)
+  ipc.handle('get-captcha', async () => {
+    try {
+      const { captcha, code } = await fetchCaptchaWithCode()
 
-    return {
-      success: true,
-      userInfo,
+      return {
+        success: true,
+        captcha,
+        code,
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '获取验证码失败'
+
+      logError(message)
+
+      return {
+        success: false,
+        error: message,
+      }
+    }
+  })
+
+  ipc.handle('web-login', async (_, userInfoParams, captcha) => {
+    try {
+      const userInfo = await webLogin(userInfoParams, captcha)
+
+      return {
+        success: true,
+        userInfo,
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '网页登录失败'
+
+      logError(message)
+
+      return {
+        success: false,
+        error: message,
+      }
     }
   })
 
@@ -93,27 +125,6 @@ export function registerLoginHandlers(ipc: IpcListener<IpcMainEvents>): void {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : `登录态检查失败`
-
-      logError(message)
-
-      return {
-        success: false,
-        error: message,
-      }
-    }
-  })
-
-  ipc.handle('refresh-web-users', async (_, userInfoList) => {
-    try {
-      const userInfoListOut = await refreshWebUsersConcurrent(userInfoList)
-      logSuccess(`${userInfoList.length} 个账号登录态已刷新`)
-
-      return {
-        success: true,
-        userInfoList: userInfoListOut,
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : `刷新网页登录态失败`
 
       logError(message)
 

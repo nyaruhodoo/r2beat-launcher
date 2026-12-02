@@ -14,6 +14,22 @@ export interface WebUserInfo {
   time: number
 }
 
+/** 网页登录图片验证码（GET https://www.xiyouxi.com/api/captcha） */
+export interface CaptchaInfo {
+  /** 每次请求唯一的验证码标识，登录时原样回传 */
+  captcha_key: string
+  /** data:image/jpeg;base64,... 可直接作为 img src */
+  captcha_image: string
+  /** 有效期（秒） */
+  expired_at: number
+}
+
+/** 登录接口所需的验证码参数 */
+export interface CaptchaPayload {
+  captcha_code: string
+  captcha_key: string
+}
+
 /** 抽奖仓库 / getGiftList 单条物品 */
 export interface GiftItem {
   character_name: string

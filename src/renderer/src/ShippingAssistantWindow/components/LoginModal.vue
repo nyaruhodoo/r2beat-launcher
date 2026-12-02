@@ -121,6 +121,18 @@
         </div>
 
         <div class="form-item">
+          <label class="form-label">验证码</label>
+          <CaptchaField
+            v-model="captchaCode"
+            :image="captchaImage"
+            :loading="isCaptchaLoading"
+            @refresh="refreshCaptcha"
+            @submit="handleLogin"
+          />
+          <p v-if="captchaError" class="captcha-error">{{ captchaError }}</p>
+        </div>
+
+        <div class="form-item">
           <label class="form-label">备注（可选）</label>
           <input
             v-model="formData.remark"
@@ -169,8 +181,10 @@
 import { ref, watch } from 'vue'
 import Modal from '@renderer/components/Modal.vue'
 import Checkbox from '@renderer/components/Checkbox.vue'
+import CaptchaField from '@renderer/components/CaptchaField.vue'
 import { useToast } from '@renderer/composables/useToast'
 import { confirm } from '@renderer/composables/useConfirm'
+import { useCaptcha } from '@renderer/composables/useCaptcha'
 import type { UserInfo, WebUserInfo } from '@src/types'
 import useEventListener from 'vue-hooks-plus/lib/useEventListener'
 import { ipcEmitter, ipcArg } from '@renderer/ipc'
@@ -204,6 +218,17 @@ const showPassword = ref(false)
 const isLoading = ref(false)
 const isAccountDropdownOpen = ref(false)
 const accountSelectRef = ref<HTMLElement>()
+
+/** 图片验证码（喜游戏登录接口要求：一次取码，可复用于多个账号） */
+const {
+  image: captchaImage,
+  code: captchaCode,
+  isLoading: isCaptchaLoading,
+  error: captchaError,
+  refresh: refreshCaptcha,
+  reset: resetCaptcha,
+  getPayload: getCaptchaPayload,
+} = useCaptcha()
 
 // 关闭账号下拉框
 const closeAccountDropdown = () => {
@@ -240,6 +265,7 @@ const handleClose = () => {
   formData.value = { username: '', password: '', remark: '' }
   showPassword.value = false
   isAccountDropdownOpen.value = false
+  resetCaptcha()
 
   emit('close')
 }
@@ -248,9 +274,16 @@ const handleLogin = async () => {
   const username = formData.value.username.trim()
   const password = formData.value.password.trim()
   const remark = formData.value.remark.trim()
+  const captcha = getCaptchaPayload()
 
   if (!username || !password) {
     showError('请输入用户名或密码')
+    return
+  }
+
+  if (!captcha.captcha_code) {
+    showError('请输入验证码')
+    if (!captchaImage.value) refreshCaptcha()
     return
   }
 
@@ -260,16 +293,21 @@ const handleLogin = async () => {
     const result = await ipcEmitter.invoke(
       'web-login',
       ipcArg({ username, password, remark: remark }),
+      ipcArg(captcha),
     )
 
     if (!result.success) {
       showError(result.error ?? '登录失败')
+      // 验证码一般一次性，失败后换一张，避免用户反复提交同一张已失效的验证码
+      refreshCaptcha()
       return
     }
 
     emit('login-success', result.userInfo)
     showSuccess('登录成功')
     formData.value = { username: '', password: '', remark: '' }
+    // 验证码一次性，登录成功后立刻换一张（会自动识别回填），方便继续登录下一个账号
+    refreshCaptcha()
   } catch (error) {
     console.error('登录异常:', error)
     showError(error instanceof Error ? error.message : '登录时发生未知错误')
@@ -303,6 +341,7 @@ watch(
       formData.value = { username: '', password: '', remark: '' }
       showPassword.value = false
       isLoading.value = false
+      refreshCaptcha()
     }
   },
 )
@@ -552,6 +591,12 @@ watch(
   position: relative;
   display: flex;
   align-items: center;
+}
+
+.captcha-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-error);
 }
 
 .password-input {

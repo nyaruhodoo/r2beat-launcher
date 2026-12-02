@@ -19,6 +19,8 @@ import type {
   ScreenshotFileInfo,
   UserInfo,
   WebUserInfo,
+  CaptchaInfo,
+  CaptchaPayload,
   GiftItemTableRow,
   GameConfig,
 } from '@src/types'
@@ -132,16 +134,15 @@ export type IpcMainEvents =
           }
         | undefined
       'open-game-recovery': (gamePath: string) => IpcResult
-      'web-login': (userInfo: UserInfo) => IpcResult<{
+      /** 获取网页登录图片验证码（一次性，expired_at 秒内有效）；code 为自动识别结果，识别不可信时为空 */
+      'get-captcha': () => IpcResult<{ captcha: CaptchaInfo; code: string }>
+      /** captcha 由 get-captcha 获得；验证码一次性，每个账号需要单独取码 */
+      'web-login': (userInfo: UserInfo, captcha: CaptchaPayload) => IpcResult<{
         userInfo: WebUserInfo
       }>
       'check-web-login': (userInfoList: WebUserInfo[]) => IpcResult<{
         userInfoList: WebUserInfo[]
         failedUsername?: string
-      }>
-      /** 并发重新登录，全部成功则返回与入参顺序一致的新 WebUserInfo 列表 */
-      'refresh-web-users': (userInfoList: WebUserInfo[]) => IpcResult<{
-        userInfoList: WebUserInfo[]
       }>
       'get-gift-list': (userInfoList: WebUserInfo[]) => IpcResult<{
         items: GiftItemTableRow[]

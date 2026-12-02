@@ -13,6 +13,8 @@ declare module 'vue' {
   export interface GlobalComponents {
     AlbumModal: typeof import('./src/components/AlbumModal.vue')['default']
     Announcement: typeof import('./src/components/Announcement.vue')['default']
+    CaptchaField: typeof import('./src/components/CaptchaField.vue')['default']
+    CaptchaModal: typeof import('./src/components/CaptchaModal.vue')['default']
     Checkbox: typeof import('./src/components/Checkbox.vue')['default']
     ConfirmDialog: typeof import('./src/components/ConfirmDialog.vue')['default']
     CustomSelect: typeof import('./src/components/CustomSelect.vue')['default']

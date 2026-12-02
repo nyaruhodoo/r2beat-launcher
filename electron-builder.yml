@@ -13,6 +13,9 @@ files:
 
 asarUnpack:
   - resources/**
+  # OCR 依赖：onnxruntime 原生模块无法从 asar 内 dlopen，模型文件也直接解包更快
+  - node_modules/onnxruntime-node/**
+  - node_modules/ddddocr-node/**
 
 win:
   executableName: r2beat-launcher
